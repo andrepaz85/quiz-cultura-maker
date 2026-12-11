@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz — Princípios da Cultura Maker</title>
+  <style>
+    :root {
+      --c-bg-cover: linear-gradient(135deg, #1a2a6c 0%, #b21f1f 50%, #fdbb2d 100%);
+      --c-bg-question: linear-gradient(135deg, #141e30 0%, #243b55 100%);
+      --c-bg-success: linear-gradient(135deg, #134e4a 0%, #10b981 100%);
+      --c-bg-error: linear-gradient(135deg, #7f1d1d 0%, #ef4444 100%);
+      --c-bg-result: linear-gradient(135deg, #92400e 0%, #f59e0b 100%);
+      --c-card: rgba(255, 255, 255, 0.12);
+      --c-card-hover: rgba(255, 255, 255, 0.22);
+      --c-text: #ffffff;
+      --c-text-soft: rgba(255, 255, 255, 0.85);
+      --c-correct: #34d399;
+      --c-wrong: #f87171;
+      --c-shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0f172a;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: var(--c-text);
+      overflow: hidden;
+    }
+
+    .app {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide-frame {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      aspect-ratio: 16 / 9;
+      border-radius: clamp(0.6rem, 1.2vw, 1.2rem);
+      box-shadow: 0 1.5vw 4vw var(--c-shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: var(--c-bg-question);
+      transition: background 0.4s ease;
+    }
+
+    .slide-content {
+      width: 100%;
+      height: 100%;
+      padding: clamp(1.2rem, 3vw, 3rem) clamp(1.5rem, 4vw, 4rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      overflow-y: auto;
+    }
+
+    .fullscreen-btn {
+      position: absolute;
+      top: clamp(0.6rem, 1.2vw, 1rem);
+      right: clamp(0.6rem, 1.2vw, 1rem);
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 0.6rem;
+      padding: clamp(0.4rem, 0.8vw, 0.7rem);
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fullscreen-btn:hover { background: rgba(255, 255, 255, 0.3); transform: scale(1.05); }
+    .fullscreen-btn svg {
+      width: clamp(1rem, 2vw, 1.5rem);
+      height: clamp(1rem, 2vw, 1.5rem);
+      fill: #fff;
+    }
+
+    .hidden { display: none !important; }
+
+    h1 { font-size: clamp(1.6rem, 4vw, 3.2rem); line-height: 1.15; margin-bottom: clamp(0.6rem, 1.5vw, 1.2rem); font-weight: 800; }
+    h2 { font-size: clamp(1.3rem, 3vw, 2.4rem); line-height: 1.2; margin-bottom: clamp(0.6rem, 1.5vw, 1.2rem); font-weight: 700; }
+    p, .question-text, .feedback-text { font-size: clamp(1rem, 2.2vw, 1.6rem); line-height: 1.5; color: var(--c-text-soft); max-width: 85%; }
+    .subtitle { font-size: clamp(1rem, 2vw, 1.5rem); margin-bottom: clamp(1.2rem, 3vw, 2rem); }
+    .counter { font-size: clamp(0.85rem, 1.6vw, 1.1rem); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: clamp(0.6rem, 1.5vw, 1rem); opacity: 0.85; }
+
+    .question-text { font-weight: 600; color: var(--c-text); margin-bottom: clamp(1rem, 2.5vw, 2rem); }
+
+    .options {
+      width: 100%;
+      max-width: 80%;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: clamp(0.6rem, 1.4vw, 1rem);
+      margin-bottom: clamp(1rem, 2vw, 1.5rem);
+    }
+
+    .option {
+      background: var(--c-card);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: clamp(0.6rem, 1.2vw, 1rem);
+      padding: clamp(0.7rem, 1.6vw, 1.2rem) clamp(1rem, 2vw, 1.5rem);
+      font-size: clamp(0.95rem, 2vw, 1.35rem);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: clamp(0.5rem, 1vw, 0.8rem);
+      color: var(--c-text);
+    }
+    .option:hover:not(.disabled) { background: var(--c-card-hover); transform: translateY(-2px); border-color: rgba(255, 255, 255, 0.5); }
+    .option .label { font-weight: 700; min-width: clamp(1.5rem, 3vw, 2.2rem); }
+    .option.correct { background: rgba(16, 185, 129, 0.35); border-color: var(--c-correct); }
+    .option.wrong { background: rgba(239, 68, 68, 0.35); border-color: var(--c-wrong); }
+    .option.disabled { pointer-events: none; opacity: 0.9; }
+
+    .btn-primary {
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      border: none;
+      border-radius: clamp(0.6rem, 1.2vw, 1rem);
+      padding: clamp(0.7rem, 1.6vw, 1.2rem) clamp(1.8rem, 4vw, 3rem);
+      font-size: clamp(1rem, 2.2vw, 1.5rem);
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 0.5vw 1vw rgba(0,0,0,0.3);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 0.7vw 1.4vw rgba(0,0,0,0.4); }
+    .btn-primary:active { transform: translateY(0) scale(0.98); }
+
+    .score-box { display: flex; gap: clamp(1rem, 3vw, 2.5rem); margin: clamp(1rem, 2.5vw, 2rem) 0; }
+    .score-item { text-align: center; }
+    .score-number { font-size: clamp(2rem, 5vw, 4rem); font-weight: 800; display: block; }
+    .score-label { font-size: clamp(0.9rem, 1.8vw, 1.2rem); opacity: 0.85; }
+
+    .cover .slide-frame { background: var(--c-bg-cover); }
+    .question .slide-frame { background: var(--c-bg-question); }
+    .feedback-success .slide-frame { background: var(--c-bg-success); }
+    .feedback-error .slide-frame { background: var(--c-bg-error); }
+    .result .slide-frame { background: var(--c-bg-result); }
+
+    @media (max-width: 480px) {
+      .options { max-width: 95%; }
+      .slide-content { padding: clamp(1rem, 4vw, 1.5rem); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app question" id="app">
+  <div class="slide-frame">
+    <button class="fullscreen-btn" id="fsBtn" aria-label="Tela cheia">
+      <svg id="icon-enter" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+      <svg id="icon-exit" class="hidden" viewBox="0 0 24 24"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></svg>
+    </button>
+
+    <!-- CAPA -->
+    <section class="slide-content" id="cover">
+      <h1>Princípios da Cultura Maker</h1>
+      <p class="subtitle">Teste seus conhecimentos sobre aprendizagem ativa, prototipagem e mediação pedagógica.</p>
+      <button class="btn-primary" onclick="startQuiz()">Começar o quiz →</button>
+    </section>
+
+    <!-- PERGUNTA -->
+    <section class="slide-content hidden" id="questionSlide">
+      <div class="counter" id="counter">Pergunta 1 de 20</div>
+      <div class="question-text" id="questionText"></div>
+      <div class="options" id="options"></div>
+    </section>
+
+    <!-- FEEDBACK -->
+    <section class="slide-content hidden" id="feedbackSlide">
+      <h2 id="feedbackTitle"></h2>
+      <p class="feedback-text" id="feedbackText"></p>
+      <button class="btn-primary" id="nextBtn" onclick="nextQuestion()">Avançar para a próxima pergunta →</button>
+    </section>
+
+    <!-- RESULTADO FINAL -->
+    <section class="slide-content hidden" id="resultSlide">
+      <h1>Resultado Final</h1>
+      <div class="score-box">
+        <div class="score-item">
+          <span class="score-number" id="scoreCorrect">0</span>
+          <span class="score-label">Acertos</span>
+        </div>
+        <div class="score-item">
+          <span class="score-number" id="scoreWrong">0</span>
+          <span class="score-label">Erros</span>
+        </div>
+      </div>
+      <p id="resultMessage"></p>
+      <button class="btn-primary" onclick="restartQuiz()">↺ Refazer o quiz</button>
+    </section>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  // ARRAY DE PERGUNTAS — edite aqui o conteúdo do quiz
+  // Cada objeto: { q: "pergunta", options: ["A", "B", "C", "D"], correct: índice (0-3), explanation: "texto" }
+  // ============================================================
+  const QUESTIONS = [
+    {
+      q: "O que melhor caracteriza a cultura maker?",
+      options: ["Criação e modificação de objetos por experimentação prática", "Uso exclusivo de tecnologias de última geração", "Memorização de conteúdos teóricos", "Avaliação padronizada de habilidades manuais"],
+      correct: 0,
+      explanation: "A cultura maker valoriza a criação, o teste e a modificação de objetos e soluções por meio da experimentação prática, muitas vezes em espaços colaborativos."
+    },
+    {
+      q: "Qual dos espaços abaixo possui máquinas como cortadoras a laser e impressoras 3D?",
+      options: ["Makerspace", "Biblioteca tradicional", "Sala de aula comum", "FabLab"],
+      correct: 3,
+      explanation: "FabLab é um laboratório de fabricação digital que oferece acesso a máquinas como cortadoras a laser e impressoras 3D."
+    },
+    {
+      q: "Quem é o principal autor da teoria do construcionismo?",
+      options: ["Mitchel Resnick", "Seymour Papert", "Jean Piaget", "Paulo Freire"],
+      correct: 1,
+      explanation: "Seymour Papert desenvolveu o construcionismo, que defende que o conhecimento se constrói melhor quando o aluno produz algo concreto e compartilhável."
+    },
+    {
+      q: "Qual é o ciclo da aprendizagem criativa proposto por Mitchel Resnick?",
+      options: ["Estudar, memorizar, repetir, avaliar", "Imaginar, criar, brincar, compartilhar, refletir e imaginar novamente", "Ler, escrever, contar, desenhar", "Observar, copiar, praticar, reproduzir"],
+      correct: 1,
+      explanation: "Mitchel Resnick propõe o ciclo imaginar, criar, brincar, compartilhar, refletir e imaginar novamente como orientação para a aprendizagem criativa."
+    },
+    {
+      q: "Na aprendizagem por projetos, o ponto de partida costuma ser:",
+      options: ["Um problema real e uma investigação com finalidade prática", "Uma lista de conteúdos a serem decorados", "A reprodução de um modelo pronto do professor", "A realização de provas objetivas"],
+      correct: 0,
+      explanation: "A aprendizagem por projetos parte de problemas reais e de investigações com finalidade prática, conectando o estudante a situações autênticas."
+    },
+    {
+      q: "Qual princípio maker está diretamente ligado a ciclos sucessivos de teste e ajuste?",
+      options: ["Autoria", "Iteração", "Compartilhamento", "Colaboração"],
+      correct: 1,
+      explanation: "A iteração é o princípio pelo qual o projeto evolui por ciclos repetidos de teste, avaliação e ajuste."
+    },
+    {
+      q: "Na cultura maker, a autoria do estudante significa que ele:",
+      options: ["Reproduz o modelo indicado pelo professor", "Toma decisões e assume responsabilidade pelo próprio projeto", "Trabalha sozinho, sem ajuda de colegas", "Escolhe a ferramenta mais sofisticada disponível"],
+      correct: 1,
+      explanation: "A autoria envolve que o estudante tome decisões, planeje e assuma responsabilidade pelo seu próprio percurso de criação."
+    },
+    {
+      q: "Qual é o papel do professor na cultura maker?",
+      options: ["Detentor exclusivo da resposta correta", "Aplicador de provas padronizadas", "Mediador que propõe desafios e orienta o raciocínio", "Executor das etapas do projeto pelo grupo"],
+      correct: 2,
+      explanation: "O professor atua como mediador, propondo desafios e perguntas que guiam a investigação, sem assumir a execução do projeto pelo estudante."
+    },
+    {
+      q: "Como o erro é compreendido na cultura maker?",
+      options: ["Como falha definitiva que deve ser evitada", "Como sinal de que o aluno não estudou o suficiente", "Como parte do processo de investigação que orienta a próxima versão", "Como motivo para desqualificar o protótipo"],
+      correct: 2,
+      explanation: "Na cultura maker, o erro é parte do processo: um protótipo que falha fornece informações valiosas para ajustar e criar a próxima versão."
+    },
+    {
+      q: "O que é um protótipo no contexto maker?",
+      options: ["A versão final e definitiva de um produto", "Uma versão preliminar feita para testar ideias", "Um relatório escrito sobre o projeto", "Uma ferramenta de fabricação digital"],
+      correct: 1,
+      explanation: "Protótipo é uma versão preliminar de uma solução, construída para testar ideias e ajustar o projeto antes de chegar a uma versão mais refinada."
+    },
+    {
+      q: "Qual é a primeira etapa do ciclo típico de um projeto maker?",
+      options: ["Construir uma primeira versão", "Identificar um problema real e delimitá-lo", "Compartilhar o produto final", "Testar o protótipo"],
+      correct: 1,
+      explanation: "O ciclo começa com a identificação e delimitação de um problema real que será investigado e solucionado."
+    },
+    {
+      q: "Iteração pode ser definida como:",
+      options: ["A escolha da ferramenta mais cara", "A repetição de ciclos de teste e ajuste", "A apresentação final do projeto", "A divisão de tarefas entre os alunos"],
+      correct: 1,
+      explanation: "Iteração é a repetição de ciclos de teste e ajuste, permitindo que o projeto seja refinado progressivamente."
+    },
+    {
+      q: "O princípio da acessibilidade na cultura maker defende que:",
+      options: ["A ferramenta mais sofisticada é sempre a melhor", "A ferramenta adequada é aquela que responde ao problema e ao contexto", "Todos os projetos devem usar impressoras 3D", "A tecnologia deve ser evitada sempre"],
+      correct: 1,
+      explanation: "A acessibilidade maker considera que a ferramenta adequada é a que responde ao problema e ao contexto, não necessariamente a mais sofisticada."
+    },
+    {
+      q: "Makerspace é um espaço caracterizado por:",
+      options: ["Aulas expositivas com quadro negro", "Ferramentas para criação e prototipagem", "Aplicação de provas de múltipla escolha", "Armazenamento de livros didáticos"],
+      correct: 1,
+      explanation: "Makerspace é um espaço equipado com ferramentas para criação e prototipagem, onde as pessoas podem experimentar e construir."
+    },
+    {
+      q: "Em projetos maker, os pares colaboram quando:",
+      options: ["Apenas observam o trabalho dos colegas", "Investigam juntos, testam alternativas e oferecem retorno", "Copiam as soluções uns dos outros", "Evitam trocar ideias para não se confundirem"],
+      correct: 1,
+      explanation: "Os pares atuam como colaboradores ativos, investigando juntos, comparando hipóteses e oferecendo feedback construtivo."
+    },
+    {
+      q: "A teoria do construcionismo defende que aprender envolve:",
+      options: ["Ouvir atentamente explicações verbais", "Construir artefatos significativos e compartilháveis", "Repetir exercícios até a memorização", "Assistir a vídeos sobre o tema"],
+      correct: 1,
+      explanation: "O construcionismo de Papert entende que aprender se fortalece quando o estudante constrói artefatos significativos e compartilháveis."
+    },
+    {
+      q: "O que muda na orientação do professor na cultura maker?",
+      options: ["O professor deixa de orientar completamente", "O professor passa a guiar o raciocínio em vez de entregar o resultado", "O professor assume a execução das tarefas", "O professor se torna o único avaliador final"],
+      correct: 1,
+      explanation: "A orientação permanece, mas muda de natureza: o professor guia o raciocínio do estudante em vez de simplesmente entregar a resposta."
+    },
+    {
+      q: "Qual princípio maker está relacionado a documentar e divulgar o processo do projeto?",
+      options: ["Compartilhamento", "Autoria", "Iteração", "Aprender fazendo"],
+      correct: 0,
+      explanation: "O compartilhamento envolve documentar e divulgar o processo, ampliando as possibilidades de aprendizagem coletiva."
+    },
+    {
+      q: "A aprendizagem criativa de Resnick coloca o brincar como uma etapa importante porque:",
+      options: ["Substitui a necessidade de planejamento", "Permite testar ideias de forma experimental e lúdica", "Indica que o projeto é infantil", "Garante que não haverá erros"],
+      correct: 1,
+      explanation: "No ciclo da aprendizagem criativa, 'brincar' significa experimentar de forma lúdica, testando possibilidades e descobrindo soluções."
+    },
+    {
+      q: "Na cultura maker, o estudante deixa de ser receptor passivo de respostas prontas para:",
+      options: ["Memorizar os procedimentos do professor", "Formular hipóteses, planejar, construir e avaliar", "Avaliar apenas o trabalho dos colegas", "Escolher o tema proposto pelo professor"],
+      correct: 1,
+      explanation: "O estudante assume uma postura ativa, formulando hipóteses, planejando, construindo e avaliando o próprio projeto."
+    }
+  ];
+
+  // ============================================================
+  // VARIÁVEIS DE ESTADO
+  // ============================================================
+  let current = 0;
+  let score = 0;
+
+  const app = document.getElementById('app');
+  const cover = document.getElementById('cover');
+  const questionSlide = document.getElementById('questionSlide');
+  const feedbackSlide = document.getElementById('feedbackSlide');
+  const resultSlide = document.getElementById('resultSlide');
+  const questionText = document.getElementById('questionText');
+  const optionsContainer = document.getElementById('options');
+  const counter = document.getElementById('counter');
+  const feedbackTitle = document.getElementById('feedbackTitle');
+  const feedbackText = document.getElementById('feedbackText');
+  const nextBtn = document.getElementById('nextBtn');
+  const scoreCorrect = document.getElementById('scoreCorrect');
+  const scoreWrong = document.getElementById('scoreWrong');
+  const resultMessage = document.getElementById('resultMessage');
+
+  function setMode(mode) {
+    app.className = 'app ' + mode;
+  }
+
+  function startQuiz() {
+    current = 0;
+    score = 0;
+    cover.classList.add('hidden');
+    resultSlide.classList.add('hidden');
+    showQuestion();
+  }
+
+  function showQuestion() {
+    setMode('question');
+    feedbackSlide.classList.add('hidden');
+    questionSlide.classList.remove('hidden');
+
+    const q = QUESTIONS[current];
+    counter.textContent = `Pergunta ${current + 1} de ${QUESTIONS.length}`;
+    questionText.textContent = q.q;
+    optionsContainer.innerHTML = '';
+
+    const labels = ['A', 'B', 'C', 'D'];
+    q.options.forEach((opt, idx) => {
+      const btn = document.createElement('div');
+      btn.className = 'option';
+      btn.innerHTML = `<span class="label">${labels[idx]})</span><span>${opt}</span>`;
+      btn.onclick = () => selectOption(idx, btn);
+      optionsContainer.appendChild(btn);
+    });
+  }
+
+  function selectOption(selectedIndex, selectedBtn) {
+    const q = QUESTIONS[current];
+    const allOptions = optionsContainer.querySelectorAll('.option');
+    allOptions.forEach(b => b.classList.add('disabled'));
+
+    if (selectedIndex === q.correct) {
+      score++;
+      selectedBtn.classList.add('correct');
+      showFeedback(true);
+    } else {
+      selectedBtn.classList.add('wrong');
+      allOptions[q.correct].classList.add('correct');
+      showFeedback(false);
+    }
+  }
+
+  function showFeedback(isCorrect) {
+    setMode(isCorrect ? 'feedback-success' : 'feedback-error');
+    questionSlide.classList.add('hidden');
+    feedbackSlide.classList.remove('hidden');
+
+    const q = QUESTIONS[current];
+    if (isCorrect) {
+      feedbackTitle.textContent = "Parabéns, você acertou!";
+      feedbackText.innerHTML = `<strong>Resposta correta:</strong> ${q.options[q.correct]}.<br>${q.explanation}`;
+    } else {
+      feedbackTitle.textContent = "Você errou desta vez";
+      feedbackText.innerHTML = `<strong>A resposta correta era:</strong> ${String.fromCharCode(65 + q.correct)}) ${q.options[q.correct]}.<br>${q.explanation}`;
+    }
+
+    if (current === QUESTIONS.length - 1) {
+      nextBtn.textContent = "Ver resultado final →";
+    } else {
+      nextBtn.textContent = "Avançar para a próxima pergunta →";
+    }
+  }
+
+  function nextQuestion() {
+    current++;
+    if (current < QUESTIONS.length) {
+      showQuestion();
+    } else {
+      showResult();
+    }
+  }
+
+  function showResult() {
+    setMode('result');
+    feedbackSlide.classList.add('hidden');
+    resultSlide.classList.remove('hidden');
+    scoreCorrect.textContent = score;
+    scoreWrong.textContent = QUESTIONS.length - score;
+
+    const percent = (score / QUESTIONS.length) * 100;
+    let msg = "";
+    if (percent === 100) msg = "Excelente! Você domina os princípios da cultura maker.";
+    else if (percent >= 70) msg = "Muito bom! Você entende bem a proposta maker.";
+    else if (percent >= 50) msg = "Você está no caminho. Que tal revisar os conceitos?";
+    else msg = "Continue praticando. A cultura maker valoriza justamente a iteração!";
+    resultMessage.textContent = msg;
+  }
+
+  function restartQuiz() {
+    startQuiz();
+  }
+
+  // ============================================================
+  // BOTÃO DE TELA CHEIA
+  // ============================================================
+  const fsBtn = document.getElementById('fsBtn');
+  const iconEnter = document.getElementById('icon-enter');
+  const iconExit = document.getElementById('icon-exit');
+
+  function updateFsIcon() {
+    const isFs = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+    if (isFs) {
+      iconEnter.classList.add('hidden');
+      iconExit.classList.remove('hidden');
+    } else {
+      iconEnter.classList.remove('hidden');
+      iconExit.classList.add('hidden');
+    }
+  }
+
+  fsBtn.addEventListener('click', () => {
+    const isFs = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+    if (!isFs) {
+      const el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      else if (el.msRequestFullscreen) el.msRequestFullscreen();
+    } else {
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      else if (document.msExitFullscreen) document.msExitFullscreen();
+    }
+  });
+
+  document.addEventListener('fullscreenchange', updateFsIcon);
+  document.addEventListener('webkitfullscreenchange', updateFsIcon);
+  document.addEventListener('msfullscreenchange', updateFsIcon);
+</script>
+
+</body>
+</html>
